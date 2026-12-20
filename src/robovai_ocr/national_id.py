@@ -38,6 +38,37 @@ EGYPT_GOVERNORATES: dict[str, str] = {
     "88": "Born Abroad",
 }
 
+EGYPT_GOVERNORATES_AR: dict[str, str] = {
+    "01": "القاهرة",
+    "02": "الإسكندرية",
+    "03": "بورسعيد",
+    "04": "السويس",
+    "11": "دمياط",
+    "12": "الدقهلية",
+    "13": "الشرقية",
+    "14": "القليوبية",
+    "15": "كفر الشيخ",
+    "16": "الغربية",
+    "17": "المنوفية",
+    "18": "البحيرة",
+    "19": "الإسماعيلية",
+    "21": "الجيزة",
+    "22": "بني سويف",
+    "23": "الفيوم",
+    "24": "المنيا",
+    "25": "أسيوط",
+    "26": "سوهاج",
+    "27": "قنا",
+    "28": "أسوان",
+    "29": "الأقصر",
+    "31": "البحر الأحمر",
+    "32": "الوادي الجديد",
+    "33": "مطروح",
+    "34": "شمال سيناء",
+    "35": "جنوب سيناء",
+    "88": "خارج الجمهورية",
+}
+
 _ARABIC_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
 _OCR_DIGIT_CORRECTIONS = str.maketrans(
     {
@@ -62,6 +93,7 @@ class NationalIDInfo:
     governorate: str
     gender: str
     century: int
+    governorate_ar: str = ""
     is_valid: bool = True
 
     def age_on(self, reference_date: date | None = None) -> int:
@@ -140,4 +172,5 @@ def parse_egyptian_national_id(raw_id: str) -> NationalIDInfo:
         governorate=gov_name,
         gender=gender,
         century=century_num,
+        governorate_ar=EGYPT_GOVERNORATES_AR.get(gov_code, ""),
     )

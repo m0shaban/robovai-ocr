@@ -5,6 +5,17 @@ All notable changes to `robovai-ocr` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.0.0] - 2026-12-20
+
+### Breaking & Architecture Change
+- Replaced legacy `3.0.0` monolithic bundle (which forced 11 heavy ML/web dependencies) with a **zero-dependency pure-Python domain core** plus optional `robovai-ocr[vision]` extra.
+
+### Added
+- Arabic governorate names (`EGYPT_GOVERNORATES_AR`, `NationalIDInfo.governorate_ar`) for all 27 Egyptian governorates + Born Abroad (`88`).
+- GCC / Saudi / UAE license plate parser (`parse_gulf_plate`).
+- Zero-dependency MCP (`stdio` JSON-RPC 2.0) server (`robovai_ocr.mcp_server`) and `robovai-ocr-mcp` CLI entry point exposing `parse_egyptian_national_id`, `parse_arabic_plate`, `parse_gulf_plate`, and `evaluate_gate_access`.
+- End-to-end subprocess stdio MCP server test suite (`tests/test_mcp_server.py`).
+
 ## [0.2.0] - 2026-12-20
 
 ### Added

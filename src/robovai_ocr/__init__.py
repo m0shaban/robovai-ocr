@@ -9,6 +9,7 @@ from .engine import (
 )
 from .national_id import (
     EGYPT_GOVERNORATES,
+    EGYPT_GOVERNORATES_AR,
     NationalIDInfo,
     extract_national_id_candidates,
     normalize_id_digits,
@@ -19,13 +20,15 @@ from .plate import (
     PlateResult,
     normalize_plate_text,
     parse_arabic_plate,
+    parse_gulf_plate,
     plates_match,
 )
 
-__version__ = "0.2.0"
+__version__ = "4.0.0"
 __author__ = "Mohamed Shaban"
 __all__ = [
     "EGYPT_GOVERNORATES",
+    "EGYPT_GOVERNORATES_AR",
     "EGYPT_PLATE_LETTERS",
     "CallableOCRBackend",
     "GateAccessDecision",
@@ -38,6 +41,7 @@ __all__ = [
     "normalize_plate_text",
     "parse_arabic_plate",
     "parse_egyptian_national_id",
+    "parse_gulf_plate",
     "plates_match",
     "preprocess_plate_image",
 ]

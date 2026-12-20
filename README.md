@@ -9,9 +9,9 @@
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json&style=flat-square)](https://github.com/astral-sh/ruff)
 [![Typed](https://img.shields.io/badge/typing-mypy%20strict-blue.svg?style=flat-square)](https://mypy-lang.org/)
 
-**Lightweight Egyptian ALPR License Plate Normalizer, 14-Digit National ID Parser & Pluggable Edge OCR Core.**
+**v4.0.0 — Lightweight Egyptian National ID (KYC), Egyptian & GCC ALPR Normalizer, Pluggable OCR Core & MCP Server.**
 
-Zero-dependency pure-Python domain engine — decouples deterministic Egyptian/Arabic parsing and smart-gate logic from heavy vision backends (`EasyOCR`, `PaddleOCR`, `YOLO`).
+Zero-dependency pure-Python domain engine — decouples deterministic Egyptian/Arabic/GCC parsing from heavy vision backends (`EasyOCR`, `PaddleOCR`, `YOLO`).
 
 </div>
 
@@ -19,8 +19,8 @@ Zero-dependency pure-Python domain engine — decouples deterministic Egyptian/A
 
 ## Key Capabilities
 
-- **Egyptian 14-Digit National ID Parser (`parse_egyptian_national_id`):** Decodes and validates century (`2`/`3`), exact calendar birth date, all 27 CAPMAS governorates + Born Abroad (`88`), gender, and age — with Arabic-Indic digit normalization (`٠-٩ -> 0-9`), common OCR digit repair (`O->0`, `I/l->1`), and noisy-text candidate extraction (`extract_national_id_candidates`).
-- **Egyptian & Arabic License Plate Engine (`parse_arabic_plate`, `plates_match`):** Normalizes RTL/LTR OCR output against the official Egyptian traffic letter set (`أ ب ج د ر س ص ط ع ف ق ك ل م ن ه و ي`), collapses Alef/Ya variants (`ا->أ`, `ى->ي`), detects modern (`2-3L + 3-4D`) and legacy numeric formats, and produces canonical keys for reliable barrier-gate matching.
+- **Egyptian 14-Digit National ID Parser (`parse_egyptian_national_id`):** Decodes and validates century (`2`/`3`), exact calendar birth date, all 27 CAPMAS governorates + Born Abroad (`88`) in **both English and Arabic** (`governorate` / `governorate_ar`), gender, and age — with Arabic-Indic digit normalization (`٠-٩ -> 0-9`), OCR digit repair (`O->0`, `I/l->1`), and noisy-text extraction (`extract_national_id_candidates`).
+- **Egyptian & GCC License Plate Engine (`parse_arabic_plate`, `parse_gulf_plate`, `plates_match`):** Normalizes RTL/LTR Egyptian plates plus Saudi Arabia (`3L + 1-4D`) and UAE/GCC plates into canonical matching keys.
 - **Smart Gate Access Evaluation (`RoboVAIEngine.evaluate_gate_access`):** Enforces confidence thresholds (`min_confidence`) and normalized whitelist matching before triggering gate relays.
 - **Pluggable Vision Backends (`OCRBackend` / `CallableOCRBackend`):** Bring your own YOLO + EasyOCR/PaddleOCR/Tesseract detector without forcing multi-gigabyte ML dependencies on core services.
 - **Optional Image Preprocessing (`robovai-ocr[vision]`):** Grayscale, autocontrast, and width-normalized PNG preparation via Pillow (`preprocess_plate_image`).
@@ -84,6 +84,24 @@ Measured locally on Python 3.12.10, Windows 11 (`python benchmarks/run_benchmark
 
 ---
 
+## MCP Server (Claude Desktop / Cursor / Antigravity)
+
+`robovai-ocr` ships a zero-dependency **Model Context Protocol (MCP)** stdio server exposing `parse_egyptian_national_id`, `parse_arabic_plate`, `parse_gulf_plate`, and `evaluate_gate_access`:
+
+```json
+{
+  "mcpServers": {
+    "robovai-ocr": {
+      "command": "robovai-ocr-mcp"
+    }
+  }
+}
+```
+
+Or invoke directly: `python -m robovai_ocr.mcp_server`.
+
+---
+
 ## Development & Verification
 
 ```bash
@@ -102,4 +120,4 @@ mypy src
 
 Distributed under the **MIT License**. See [LICENSE](LICENSE).
 
-- **Author:** [Mohamed Shaban](https://github.com/m0shaban) — Applied AI & Solutions Engineer ([nisronix.com](https://nisronix.com))
+- **Author:** [Mohamed Shaban](https://github.com/m0shaban) — Forward Deployed Engineer (FDE) / AI Solutions Engineer · [Nisronix](https://nisronix.com) (`m.shaban@nisronix.com` · `info@nisronix.com`)

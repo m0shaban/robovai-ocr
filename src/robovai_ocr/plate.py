@@ -108,6 +108,58 @@ def parse_arabic_plate(raw_text: str, *, confidence: float = 1.0) -> PlateResult
     )
 
 
+def parse_gulf_plate(
+    raw_text: str,
+    *,
+    country: str = "auto",
+    confidence: float = 1.0,
+) -> PlateResult:
+    """Parse Saudi Arabia & UAE/GCC license plates from OCR text.
+
+    Supports:
+    - Saudi Arabia (`country="sa"` or auto): 3 Arabic/Latin letters + 1–4 digits (e.g. `"أ ب ج 1234"` / `"ABC 1234"`).
+    - UAE / GCC (`country="ae"` or auto): 1–2 letters or emirate code + 1–5 digits (e.g. `"A 12345"` / `"DXB 4821"`).
+    """
+    normalized = normalize_plate_text(raw_text)
+    if not normalized:
+        raise ValueError("Plate text must be non-empty.")
+
+    arabic_chars = [ch.translate(_ARABIC_LETTER_NORM) for ch in re.findall(r"[\u0621-\u064A]", normalized)]
+    latin_chars = re.findall(r"[A-Za-z]", normalized.upper())
+    digits = "".join(re.findall(r"\d", normalized))
+    letters: tuple[str, ...] = tuple(arabic_chars) if arabic_chars else tuple(latin_chars)
+
+    target = country.lower()
+    is_valid_gcc = False
+    if target in ("sa", "ksa", "auto") and len(letters) == 3 and 1 <= len(digits) <= 4:
+        plate_format = "saudi_3L"
+        is_valid_gcc = True
+    elif target in ("ae", "uae", "gcc", "auto") and 1 <= len(letters) <= 3 and 1 <= len(digits) <= 5:
+        plate_format = "gcc_alphanumeric"
+        is_valid_gcc = True
+    else:
+        plate_format = "unrecognized_gulf"
+
+    parts = []
+    if letters:
+        parts.append(" ".join(letters))
+    if digits:
+        parts.append(digits)
+    formatted = " ".join(parts)
+    canonical_key = f"{''.join(letters)}-{digits}" if letters and digits else f"{''.join(letters)}{digits}"
+
+    return PlateResult(
+        raw_text=raw_text,
+        letters=letters,
+        digits=digits,
+        formatted=formatted,
+        canonical_key=canonical_key,
+        plate_format=plate_format,
+        is_valid_egyptian=False,
+        confidence=round(max(0.0, min(1.0, confidence)), 4) if is_valid_gcc or confidence < 1.0 else 1.0,
+    )
+
+
 def plates_match(plate_a: str, plate_b: str) -> bool:
     """Return True if two raw plate strings represent the same normalized plate."""
     try:

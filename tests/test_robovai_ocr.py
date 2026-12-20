@@ -13,6 +13,7 @@ from robovai_ocr import (
     extract_national_id_candidates,
     parse_arabic_plate,
     parse_egyptian_national_id,
+    parse_gulf_plate,
     plates_match,
     preprocess_plate_image,
 )
@@ -25,6 +26,7 @@ def test_parse_valid_egyptian_national_ids_1900s_and_2000s() -> None:
     assert info.birth_date == date(1998, 5, 14)
     assert info.governorate_code == "01"
     assert info.governorate == "Cairo"
+    assert info.governorate_ar == "القاهرة"
     assert info.gender == "Male"
     assert info.century == 20
     assert info.age_on(date(2026, 12, 20)) == 28
@@ -33,6 +35,7 @@ def test_parse_valid_egyptian_national_ids_1900s_and_2000s() -> None:
     info_ar = parse_egyptian_national_id("٣٠٢١١٠٣٠٢٠١٢٤٨")
     assert info_ar.birth_date == date(2002, 11, 3)
     assert info_ar.governorate == "Alexandria"
+    assert info_ar.governorate_ar == "الإسكندرية"
     assert info_ar.gender == "Female"
     assert info_ar.century == 21
 
@@ -40,6 +43,7 @@ def test_parse_valid_egyptian_national_ids_1900s_and_2000s() -> None:
     info_abroad = parse_egyptian_national_id("301O2158800I29")
     assert info_abroad.birth_date == date(2001, 2, 15)
     assert info_abroad.governorate == "Born Abroad"
+    assert info_abroad.governorate_ar == "خارج الجمهورية"
     assert info_abroad.gender == "Female"
 
 
@@ -114,3 +118,14 @@ def test_preprocess_real_image_with_pillow(tmp_path: Path) -> None:
     png_bytes = preprocess_plate_image(img_path, target_width=320)
     assert png_bytes.startswith(b"\x89PNG\r\n\x1a\n")
     assert len(png_bytes) > 100
+
+
+def test_gulf_plate_parsing_saudi_and_uae() -> None:
+    sa = parse_gulf_plate("أ ب ج 1234", country="sa", confidence=0.92)
+    assert sa.plate_format == "saudi_3L"
+    assert sa.canonical_key == "أبج-1234"
+    assert sa.confidence == 0.92
+
+    uae = parse_gulf_plate("DXB 4821", country="ae")
+    assert uae.plate_format == "gcc_alphanumeric"
+    assert uae.canonical_key == "DXB-4821"
