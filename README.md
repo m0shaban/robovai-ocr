@@ -1,202 +1,105 @@
-# RoboVAI OCR 🚗🆔👤
+# `robovai-ocr`
 
-<p align="center">
-  <img src="docs/banner.jpg" alt="RoboVAI OCR Banner" width="100%" />
-</p>
+<div align="center">
 
-[![PyPI Version](https://img.shields.io/pypi/v/robovai-ocr.svg?color=blue)](https://pypi.org/project/robovai-ocr/)
-[![Python Version](https://img.shields.io/badge/python-3.8%20%7C%203.9%20%7C%203.10%20%7C%203.11%20%7C%203.12-blue)](https://pypi.org/project/robovai-ocr/)
-[![License](https://img.shields.io/badge/license-MIT-green.svg)](https://opensource.org/licenses/MIT)
-[![Build Status](https://img.shields.io/badge/tests-15%2F15%20PASSING-brightgreen.svg)](https://github.com/m0shaban)
+[![CI](https://github.com/m0shaban/robovai-ocr/actions/workflows/ci.yml/badge.svg)](https://github.com/m0shaban/robovai-ocr/actions/workflows/ci.yml)
+[![PyPI version](https://img.shields.io/pypi/v/robovai-ocr.svg?style=flat-square&color=blue)](https://pypi.org/project/robovai-ocr/)
+[![Python Versions](https://img.shields.io/pypi/pyversions/robovai-ocr.svg?style=flat-square)](https://pypi.org/project/robovai-ocr/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg?style=flat-square)](https://opensource.org/licenses/MIT)
+[![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json&style=flat-square)](https://github.com/astral-sh/ruff)
+[![Typed](https://img.shields.io/badge/typing-mypy%20strict-blue.svg?style=flat-square)](https://mypy-lang.org/)
 
-**RoboVAI OCR** is a high-performance, enterprise-grade Computer Vision and OCR framework built for **Automatic License Plate Recognition (ALPR), National ID Card Parsing, and Driver Facial Verification**.
+**Lightweight Egyptian ALPR License Plate Normalizer, 14-Digit National ID Parser & Pluggable Edge OCR Core.**
 
-Designed for seamless deployment in **Smart Parking Systems, Barrier Gate Controls, Fleet Management, and Access Security**, RoboVAI OCR provides an intuitive **Python SDK**, a high-throughput **Async Pipeline**, and a production-ready **FastAPI REST & WebSocket Server**.
+Zero-dependency pure-Python domain engine — decouples deterministic Egyptian/Arabic parsing and smart-gate logic from heavy vision backends (`EasyOCR`, `PaddleOCR`, `YOLO`).
 
----
-
-## 🖥️ Live Control Center Dashboard
-
-<p align="center">
-  <img src="docs/screenshots/dashboard_preview_1.jpg" alt="RoboVAI OCR National ID Dashboard Preview" width="48%" />
-  <img src="docs/screenshots/dashboard_preview_2.jpg" alt="RoboVAI OCR ALPR Dashboard Preview" width="48%" />
-</p>
-
-<p align="center">
-  <img src="docs/screenshots/dashboard_preview_3.jpg" alt="RoboVAI OCR Gate Control Dashboard" width="48%" />
-  <img src="docs/screenshots/dashboard_preview_4.jpg" alt="RoboVAI OCR Face Match Preview" width="48%" />
-</p>
+</div>
 
 ---
 
-## 🔥 Key Capabilities
+## Key Capabilities
 
-- **Automatic License Plate Recognition (ALPR)**: Multi-scale inference (TTA) with region-split whitelisted OCR for Egyptian, Arabic, and international vehicle plates.
-- **National ID & Driver License Parsing**: End-to-end deep learning OCR extracting 14-digit Egyptian National ID, Full Name, Address, DOB, Gender, Governorate, and photo crop.
-- **Driver Facial Verification**: Real-time facial feature extraction and authorization matching against a driver registration database.
-- **High-Concurrency RTSP / Stream Processing**: Async queue architecture decoupling object tracking from heavy OCR background execution.
-- **Developer First**: Clean Python SDK, interactive Web Dashboard, CLI tools, OpenAPI docs, and Webhooks for automated hardware/barrier control.
+- **Egyptian 14-Digit National ID Parser (`parse_egyptian_national_id`):** Decodes and validates century (`2`/`3`), exact calendar birth date, all 27 CAPMAS governorates + Born Abroad (`88`), gender, and age — with Arabic-Indic digit normalization (`٠-٩ -> 0-9`), common OCR digit repair (`O->0`, `I/l->1`), and noisy-text candidate extraction (`extract_national_id_candidates`).
+- **Egyptian & Arabic License Plate Engine (`parse_arabic_plate`, `plates_match`):** Normalizes RTL/LTR OCR output against the official Egyptian traffic letter set (`أ ب ج د ر س ص ط ع ف ق ك ل م ن ه و ي`), collapses Alef/Ya variants (`ا->أ`, `ى->ي`), detects modern (`2-3L + 3-4D`) and legacy numeric formats, and produces canonical keys for reliable barrier-gate matching.
+- **Smart Gate Access Evaluation (`RoboVAIEngine.evaluate_gate_access`):** Enforces confidence thresholds (`min_confidence`) and normalized whitelist matching before triggering gate relays.
+- **Pluggable Vision Backends (`OCRBackend` / `CallableOCRBackend`):** Bring your own YOLO + EasyOCR/PaddleOCR/Tesseract detector without forcing multi-gigabyte ML dependencies on core services.
+- **Optional Image Preprocessing (`robovai-ocr[vision]`):** Grayscale, autocontrast, and width-normalized PNG preparation via Pillow (`preprocess_plate_image`).
 
 ---
 
-## ⚡ Quick Start
-
-### Installation
-
-Install the latest release directly from PyPI:
+## Installation
 
 ```bash
-pip install --upgrade robovai-ocr
-```
+pip install robovai-ocr
 
-Or install from source for development:
+# Optional Pillow image preprocessing extra
+pip install "robovai-ocr[vision]"
 
-```bash
-git clone https://github.com/m0shaban/robovai_ocr_system.git
-cd robovai_ocr_system
-pip install -e .
+# Or with uv
+uv add robovai-ocr
 ```
 
 ---
 
-## 💻 Developer Guide & Usage Examples
-
-### 1. Python SDK Integration
+## Quickstart
 
 ```python
-from robovai_ocr import RoboVAIEngine
+from robovai_ocr import CallableOCRBackend, RoboVAIEngine
 
-# Initialize engine (auto-detects CPU/GPU)
-engine = RoboVAIEngine()
+# 1. Plug in your vision OCR model (EasyOCR, PaddleOCR, YOLO cropper, etc.)
+engine = RoboVAIEngine(
+    ocr_backend=CallableOCRBackend(lambda _img: ("١٢٣٤ س ط ا", 0.93)),
+    min_confidence=0.80,
+)
 
-# --- License Plate Recognition ---
-plate_res = engine.read_license_plate("car.jpg")
-print(plate_res["plate_number"])  # e.g. "س ط أ 1 2 3"
-print(plate_res["confidence"])    # e.g. 0.96
+# 2. Parse license plate & evaluate smart barrier whitelist
+plate = engine.read_license_plate(b"camera-frame-bytes")
+decision = engine.evaluate_gate_access(plate, whitelist=["س ط أ 1234", "ع م ن 8821"])
+print(plate.formatted, "->", "OPEN" if decision.allowed else "DENY")
+# س ط أ 1234 -> OPEN
 
-# --- Egyptian National ID Extraction ---
-id_res = engine.extract_national_id("national_id.jpg")
-print(id_res["national_id"])     # e.g. "29901010100123"
-print(id_res["full_name"])       # e.g. "أحمد محمد علي"
-print(id_res["governorate"])     # e.g. "Cairo"
-
-# --- Driver Face Verification ---
-face_res = engine.verify_driver_face("driver.jpg", db_path="data/driver_faces")
-print(face_res["match"])         # True / False
+# 3. Parse Egyptian 14-digit National ID from noisy OCR output
+id_info = engine.parse_national_id("الرقم القومي: ٢٩٨٠٥١٤ ٠١ ٠٠١٣ ٧")
+print(id_info.birth_date, id_info.governorate, id_info.gender)
+# 1998-05-14 Cairo Male
 ```
 
-### 2. High-Throughput Async Pipeline
-
-```python
-import asyncio
-from robovai_ocr.core.pipeline import AsyncOCRPipeline
-
-async def main():
-    pipeline = AsyncOCRPipeline()
-    await pipeline.start()
-    
-    # Submit frame for non-blocking processing
-    job_id = await pipeline.submit_frame(frame_bytes)
-    result = await pipeline.get_result(job_id)
-    print(result)
-
-asyncio.run(main())
-```
-
-### 3. Command Line Interface (CLI)
+### Run the Offline Demo
 
 ```bash
-# Run ALPR on single image
-robovai-cli alpr --image path/to/car.jpg
-
-# Extract National ID fields
-robovai-cli idcard --image path/to/id.jpg
-
-# Start REST API & Web Control Dashboard
-robovai-server --host 0.0.0.0 --port 8500
+python examples/quickstart_ocr.py
 ```
 
 ---
 
-## 📡 REST API & WebSockets
+## Reproducible Micro-Benchmark
 
-Deploy as a standalone microservice:
+Measured locally on Python 3.12.10, Windows 11 (`python benchmarks/run_benchmark.py`):
+
+| Operation | Avg Latency (µs/op) | Throughput (ops/sec) |
+|---|---:|---:|
+| Egyptian 14-digit National ID parse + validate | 7.85 µs | 127,397 |
+| Arabic/Egyptian license plate normalize + parse | 16.02 µs | 62,433 |
+| Gate whitelist evaluation (50 plates) | 872.36 µs | 1,146 |
+
+---
+
+## Development & Verification
 
 ```bash
-robovai-server --port 8500
-```
+git clone https://github.com/m0shaban/robovai-ocr.git
+cd robovai-ocr
+pip install -e ".[dev]"
 
-- **Control Center Dashboard**: [http://localhost:8500/](http://localhost:8500/)
-- **Interactive OpenAPI Documentation**: [http://localhost:8500/docs](http://localhost:8500/docs)
-
-| Endpoint | Method | Description |
-| :--- | :--- | :--- |
-| `/api/v1/alpr` | `POST` | Process license plate image with OCR & bounding box visualization |
-| `/api/v1/id-card` | `POST` | Extract structured fields from National ID / Driver License |
-| `/api/v1/face` | `POST` | Match driver face photo against registered driver database |
-| `/api/v1/pipeline` | `POST` | Asynchronous background processing queue |
-| `/ws/stream` | `WebSocket` | Real-time RTSP/Webcam video stream processing |
-
----
-
-## 🛠️ Architecture Overview
-
-```text
-                               +-----------------------------+
-                               |     RTSP Stream / Image     |
-                               +--------------+--------------+
-                                              |
-                                              v
-                               +--------------+--------------+
-                               |    RoboVAI OCR Engine SDK   |
-                               +--------------+--------------+
-                                              |
-            +---------------------------------+---------------------------------+
-            |                                 |                                 |
-            v                                 v
-   +--------+--------+               +--------+--------+               +--------+--------+
-   |   ALPREngine    |               |    IDEngine     |               |   FaceEngine    |
-   | (YOLO + EasyOCR)|               | (3x YOLO Models)|               | (Face Match DB) |
-   +--------+--------+               +--------+--------+               +--------+--------+
-            |                                 |                                 |
-            +---------------------------------+---------------------------------+
-                                              |
-                                              v
-                               +--------------+--------------+
-                               | FastAPI REST & WebSockets   |
-                               +--------------+--------------+
-                                              |
-                                              v
-                               +--------------+--------------+
-                               | Smart Barrier Gate / Webhook|
-                               +-----------------------------+
+pytest -v
+ruff check src tests examples benchmarks
+mypy src
 ```
 
 ---
 
-## 🤝 Contributing
+## License & Author
 
-We welcome contributions from the open-source community! Whether you are fixing bugs, improving docs, or proposing new features:
+Distributed under the **MIT License**. See [LICENSE](LICENSE).
 
-1. **Fork the Repository** on GitHub.
-2. **Create a Feature Branch**: `git checkout -b feature/amazing-feature`
-3. **Commit Your Changes**: `git commit -m 'Add amazing feature'`
-4. **Push to Branch**: `git push origin feature/amazing-feature`
-5. **Open a Pull Request**.
-
----
-
-## 📜 License
-
-This project is licensed under the **MIT License**.
-
----
-
-## 👤 Author & Connect
-
-Developed by **Mohamed Shaban (محمد شعبان العتماني)** — Founder & AI Architect at RoboVAI.
-
-- ⭐ **Star & Follow on GitHub**: [github.com/m0shaban](https://github.com/m0shaban)
-- 🌐 **Personal Website**: [msalatmani.org](https://msalatmani.org)
-- 🏢 **Company**: [robovai.tech](https://robovai.tech)
-- 📦 **PyPI Package**: [pypi.org/project/robovai-ocr/](https://pypi.org/project/robovai-ocr/)
+- **Author:** [Mohamed Shaban](https://github.com/m0shaban) — Applied AI & Solutions Engineer ([nisronix.com](https://nisronix.com))
